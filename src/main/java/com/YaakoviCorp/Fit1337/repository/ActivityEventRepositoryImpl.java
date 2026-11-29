@@ -1,8 +1,6 @@
 package com.YaakoviCorp.Fit1337.repository;
 
-import com.YaakoviCorp.Fit1337.model.ActivityEvent;
-import com.YaakoviCorp.Fit1337.model.WeightChangeEvent;
-import com.YaakoviCorp.Fit1337.model.WorkoutEvent;
+import com.YaakoviCorp.Fit1337.model.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.RowMapper;
@@ -13,9 +11,7 @@ import org.springframework.stereotype.Repository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 @Repository
 public class ActivityEventRepositoryImpl implements ActivityEventRepository {
@@ -186,6 +182,93 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
         String sql = "DELETE FROM %s WHERE id = :id AND user_id = :userId".formatted(EVENT_TABLE_NAME);
         jdbc.update(sql, new MapSqlParameterSource().addValue("id", id).addValue("userId", userId));
         log.debug("repository=activity_event_delete outcome=success eventId={} userId={}", id, userId);
+    }
+
+    @Override
+    public PagedActivityEventsResponse findPagedByUserId(
+            UUID userId,
+            LocalDate start,
+            LocalDate end,
+            String exerciseName,
+            String eventType,
+            int page,
+            int size
+    ) {
+        StringBuilder whereClause = new StringBuilder(" WHERE user_id = :userId");
+        MapSqlParameterSource params = new MapSqlParameterSource("userId", userId);
+
+        if (start != null) {
+            whereClause.append(" AND event_date >= :start");
+            params.addValue("start", start);
+        }
+        if (end != null) {
+            whereClause.append(" AND event_date < :end");
+            params.addValue("end", end);
+        }
+        if (exerciseName != null && !exerciseName.isBlank()) {
+            whereClause.append(" AND LOWER(exercise_name) = LOWER(:exerciseName)");
+            params.addValue("exerciseName", exerciseName.trim());
+        }
+        if (eventType != null && !eventType.isBlank()) {
+            whereClause.append(" AND LOWER(event_type) = LOWER(:eventType)");
+            params.addValue("eventType", eventType.trim());
+        }
+
+        String countSql = "SELECT COUNT(*) FROM " + EVENT_TABLE_NAME + whereClause;
+        Long totalObj = jdbc.queryForObject(countSql, params, Long.class);
+        long totalCount = totalObj != null ? totalObj : 0L;
+
+        int offset = page * size;
+        params.addValue("limit", size);
+        params.addValue("offset", offset);
+
+        String dataSql = """
+            SELECT id, event_type, event_date, exercise_name, prev_weight, new_weight, workout_name, workout_description
+            FROM %s
+            %s
+            ORDER BY event_date DESC, id DESC
+            LIMIT :limit OFFSET :offset
+            """.formatted(EVENT_TABLE_NAME, whereClause);
+
+        List<ActivityEvent> items = jdbc.query(dataSql, params, EVENT_ROW_MAPPER);
+        log.debug("repository=activity_events_paged outcome=success userId={} page={} size={} totalCount={} returned={}",
+                userId, page, size, totalCount, items.size());
+
+        return new PagedActivityEventsResponse(items, totalCount, page, size);
+    }
+
+    @Override
+    public Map<String, WeightChangeSummaryEntry> getWeightChangeSummary(UUID userId, String exerciseName) {
+        StringBuilder sql = new StringBuilder("""
+            SELECT exercise_name,
+                   COUNT(*) AS weight_change_count,
+                   MAX(event_date) AS latest_event_at
+            FROM %s
+            WHERE user_id = :userId
+              AND event_type = 'weight'
+              AND exercise_name IS NOT NULL
+            """.formatted(EVENT_TABLE_NAME));
+
+        MapSqlParameterSource params = new MapSqlParameterSource("userId", userId);
+
+        if (exerciseName != null && !exerciseName.isBlank()) {
+            sql.append(" AND LOWER(exercise_name) = LOWER(:exerciseName)");
+            params.addValue("exerciseName", exerciseName.trim());
+        }
+
+        sql.append(" GROUP BY exercise_name ORDER BY exercise_name ASC");
+
+        Map<String, WeightChangeSummaryEntry> summary = new LinkedHashMap<>();
+        jdbc.query(sql.toString(), params, (rs) -> {
+            String name = rs.getString("exercise_name");
+            long count = rs.getLong("weight_change_count");
+            LocalDate latest = rs.getObject("latest_event_at", LocalDate.class);
+            summary.put(name, new WeightChangeSummaryEntry(count, latest));
+        });
+
+        log.debug("repository=weight_change_summary outcome=success userId={} exerciseName={} entries={}",
+                userId, exerciseName, summary.size());
+        return summary;
     }
 
     private static ActivityEvent mapRow(ResultSet rs, int rowNum) throws SQLException {

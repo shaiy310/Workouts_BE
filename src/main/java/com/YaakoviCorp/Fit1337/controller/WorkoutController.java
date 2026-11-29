@@ -29,7 +29,7 @@ public class WorkoutController {
     // POST /api/workouts
     @PostMapping
     public ResponseEntity<Workout> createWorkout(
-            @RequestBody @Valid Workout workout,
+            @RequestBody Workout workout,
             @AuthenticationPrincipal AuthenticatedUser currentUser) {
         Workout created = workoutService.createWorkout(workout, currentUser.id());
         log.info("controller=workout_create outcome=success workoutId={} userId={}", created.id(), currentUser.id());
@@ -40,7 +40,7 @@ public class WorkoutController {
     @PutMapping("/{id}")
     public ResponseEntity<Workout> updateWorkout(
             @PathVariable UUID id,
-            @RequestBody @Valid Workout workout,
+            @RequestBody Workout workout,
             @AuthenticationPrincipal AuthenticatedUser currentUser) {
         Workout updated = workoutService.updateWorkout(id, workout, currentUser.id());
         log.info("controller=workout_update outcome=success workoutId={} userId={}", id, currentUser.id());
@@ -79,8 +79,7 @@ public class WorkoutController {
                 currentUser.id(),
                 name,
                 description,
-                maxDuration
-        );
+                maxDuration);
         log.debug("controller=workout_search outcome=success userId={} resultCount={}",
                 currentUser.id(), workouts.size());
         return ResponseEntity.ok(workouts);

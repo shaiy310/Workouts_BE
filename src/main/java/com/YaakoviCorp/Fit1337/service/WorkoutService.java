@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class WorkoutService{
+public class WorkoutService {
     private static final Logger log = LoggerFactory.getLogger(WorkoutService.class);
 
     private final WorkoutRepository repo;
@@ -34,8 +34,7 @@ public class WorkoutService{
                 workout.duration(),
                 null,
                 null,
-                workout.sets()
-        );
+                workout.sets());
 
         Workout created = repo.createWorkout(ownedWorkout);
         log.info("service=workout_create outcome=success workoutId={} workoutName={}", created.id(), created.name());
@@ -55,8 +54,7 @@ public class WorkoutService{
                 incoming.duration(),
                 null,
                 null,
-                incoming.sets()
-        );
+                incoming.sets());
 
         Workout updated = repo.updateWorkout(toUpdate)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Workout not found"));
@@ -76,19 +74,22 @@ public class WorkoutService{
     public void deleteWorkoutById(UUID id, UUID authenticatedUserId) {
         boolean deleted = repo.deleteByIdAndOwnerId(id, authenticatedUserId);
         if (!deleted) {
-            log.warn("service=workout_delete outcome=failed reason=not_found workoutId={} userId={}", id, authenticatedUserId);
+            log.warn("service=workout_delete outcome=failed reason=not_found workoutId={} userId={}", id,
+                    authenticatedUserId);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Workout not found");
         }
         log.info("service=workout_delete outcome=success workoutId={} userId={}", id, authenticatedUserId);
     }
 
     @Transactional(readOnly = true)
-    public List<Workout> searchWorkouts(UUID authenticatedUserId, String name, String description, Integer maxDuration) {
+    public List<Workout> searchWorkouts(UUID authenticatedUserId, String name, String description,
+            Integer maxDuration) {
         if (maxDuration != null && maxDuration <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "maxDuration must be greater than 0");
         }
         List<Workout> workouts = repo.searchWorkouts(authenticatedUserId, name, description, maxDuration);
-        log.debug("service=workout_search outcome=success userId={} resultCount={}", authenticatedUserId, workouts.size());
+        log.debug("service=workout_search outcome=success userId={} resultCount={}", authenticatedUserId,
+                workouts.size());
         return workouts;
     }
 
@@ -101,7 +102,7 @@ public class WorkoutService{
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Duration cannot be negative");
         }
 
-        if (userId != null) {
+        if (userId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Valid ownerId is required");
         }
     }

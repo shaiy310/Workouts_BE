@@ -1,10 +1,10 @@
 package com.YaakoviCorp.Fit1337.repository;
 
-import com.YaakoviCorp.Fit1337.model.ActivityEvent;
-import com.YaakoviCorp.Fit1337.model.WeightChangeEvent;
-import com.YaakoviCorp.Fit1337.model.WorkoutEvent;
+import com.YaakoviCorp.Fit1337.model.*;
+
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,5 +17,20 @@ public interface ActivityEventRepository {
     WeightChangeEvent saveWeightEvent(UUID userId, WeightChangeEvent event);
     WeightChangeEvent updateWeightEvent(UUID userId, WeightChangeEvent event);
     void deleteByIdAndUserId(UUID id, UUID userId);
+
+    PagedActivityEventsResponse findPagedByUserId(
+            UUID userId,
+            LocalDate start,
+            LocalDate end,
+            String exerciseName,
+            String eventType,
+            int page,
+            int size
+    );
+
+    Map<String, WeightChangeSummaryEntry> getWeightChangeSummary(
+            UUID userId,
+            String exerciseName
+    );
 }
 

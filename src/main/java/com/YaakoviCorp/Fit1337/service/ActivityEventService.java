@@ -1,8 +1,6 @@
 package com.YaakoviCorp.Fit1337.service;
 
-import com.YaakoviCorp.Fit1337.model.ActivityEvent;
-import com.YaakoviCorp.Fit1337.model.WeightChangeEvent;
-import com.YaakoviCorp.Fit1337.model.WorkoutEvent;
+import com.YaakoviCorp.Fit1337.model.*;
 import com.YaakoviCorp.Fit1337.repository.ActivityEventRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +11,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -54,6 +53,37 @@ public class ActivityEventService {
         log.info("service=activity_event_record outcome=success userId={} eventDate={} eventType={} recorded={}",
                 userId, eventDate, incoming.getClass().getSimpleName(), recorded.isPresent());
         return recorded;
+    }
+
+    @Transactional(readOnly = true)
+    public PagedActivityEventsResponse getUserEventsPaged(
+            UUID userId,
+            LocalDate start,
+            LocalDate end,
+            String exerciseName,
+            String eventType,
+            int page,
+            int size
+    ) {
+        if (start != null && end != null && !start.isBefore(end)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "'start' must be before 'end' (end is exclusive)"
+            );
+        }
+        if (page < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'page' must be 0 or greater");
+        }
+        if (size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'size' must be between 1 and 100");
+        }
+
+        return repo.findPagedByUserId(userId, start, end, exerciseName, eventType, page, size);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, WeightChangeSummaryEntry> getWeightChangeSummary(UUID userId, String exerciseName) {
+        return repo.getWeightChangeSummary(userId, exerciseName);
     }
 
     private WorkoutEvent handleWorkoutEvent(WorkoutEvent incoming, LocalDate eventDate, UUID userId) {

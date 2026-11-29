@@ -27,14 +27,15 @@ public class FitUserController {
         this.fitUserService = fitUserService;
     }
 
-    @PostMapping("/create")
+    @PostMapping()
     public ResponseEntity<?> createUser(@RequestBody @Valid FitUserRequest fitUserRequest) {
         FitUser user = fitUserService.createUser(fitUserRequest);
         log.info("controller=user_create outcome=success username={}", user.getUsername());
-        return ResponseEntity.status(HttpStatus.CREATED).body("user %s created successfully".formatted(user.getUsername()));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body("user %s created successfully".formatted(user.getUsername()));
     }
 
-    @DeleteMapping("/delete")
+    @DeleteMapping()
     public ResponseEntity<?> deleteUser(@AuthenticationPrincipal AuthenticatedUser currentUser) {
         fitUserService.deleteUser(currentUser.username());
         log.info("controller=user_delete outcome=success username={}", currentUser.username());
@@ -50,10 +51,9 @@ public class FitUserController {
 
     @PutMapping("/profile")
     public ResponseEntity<?> updateMyProfile(@RequestBody @Valid UpdateFitUserProfileRequest fitUserRequest,
-                                             @AuthenticationPrincipal AuthenticatedUser currentUser) {
+            @AuthenticationPrincipal AuthenticatedUser currentUser) {
         UserProfileResponse profile = fitUserService.updateProfile(currentUser.username(), fitUserRequest);
         log.info("controller=profile_update outcome=success username={}", currentUser.username());
         return ResponseEntity.ok(profile);
     }
 }
-
