@@ -16,12 +16,12 @@ import java.util.List;
 import java.util.UUID;
 
 @Service
-public class ExerciseWeightService{
+public class ExerciseWeightService {
     private static final Logger log = LoggerFactory.getLogger(ExerciseWeightService.class);
     private final ExerciseWeightRepository repo;
     private final ActivityEventService eventService;
 
-    public ExerciseWeightService(ExerciseWeightRepository repo,  ActivityEventService activityEventService) {
+    public ExerciseWeightService(ExerciseWeightRepository repo, ActivityEventService activityEventService) {
         this.repo = repo;
         this.eventService = activityEventService;
     }
@@ -34,6 +34,7 @@ public class ExerciseWeightService{
     }
 
     @Transactional
+    @SuppressWarnings("null")
     public ExerciseWeight updateWeight(UUID userId, String exerciseName, double weight) {
         String normalizedExercise = normalizeExerciseName(exerciseName);
         if (Double.isNaN(weight) || weight < 0 || weight > 40) {
@@ -52,12 +53,12 @@ public class ExerciseWeightService{
                     LocalDate.now(),
                     normalizedExercise,
                     previousWeight,
-                    weight
-            );
+                    weight);
             eventService.recordEvent(event, userId);
         }
 
-        log.info("service=exercise_weight_update outcome=success userId={} exerciseName={}", userId, normalizedExercise);
+        log.info("service=exercise_weight_update outcome=success userId={} exerciseName={}", userId,
+                normalizedExercise);
         return updated;
     }
 
@@ -66,10 +67,12 @@ public class ExerciseWeightService{
         String normalizedExercise = normalizeExerciseName(exerciseName);
         boolean deleted = repo.deleteByUserIdAndExerciseName(userId, normalizedExercise);
         if (!deleted) {
-            log.warn("service=exercise_weight_delete outcome=failed reason=not_found userId={} exerciseName={}", userId, normalizedExercise);
+            log.warn("service=exercise_weight_delete outcome=failed reason=not_found userId={} exerciseName={}", userId,
+                    normalizedExercise);
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Exercise weight not found");
         }
-        log.info("service=exercise_weight_delete outcome=success userId={} exerciseName={}", userId, normalizedExercise);
+        log.info("service=exercise_weight_delete outcome=success userId={} exerciseName={}", userId,
+                normalizedExercise);
     }
 
     private String normalizeExerciseName(String exerciseName) {

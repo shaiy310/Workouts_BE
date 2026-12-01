@@ -15,7 +15,6 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Map;
 
 @Validated
@@ -31,7 +30,8 @@ public class ActivityEventController {
     }
 
     // GET /api/events
-    // GET /api/events?start=2026-11-01&end=2026-11-20&exerciseName=Bench%20Press&eventType=weight&page=0&size=20
+    // GET
+    // /api/events?start=2026-11-01&end=2026-11-20&exerciseName=Bench%20Press&eventType=weight&page=0&size=20
     @GetMapping
     public ResponseEntity<PagedActivityEventsResponse> getEvents(
             @RequestParam(required = false) LocalDate start,
@@ -42,8 +42,7 @@ public class ActivityEventController {
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal AuthenticatedUser currentUser) {
         PagedActivityEventsResponse response = eventService.getUserEventsPaged(
-                currentUser.id(), start, end, exerciseName, eventType, page, size
-        );
+                currentUser.id(), start, end, exerciseName, eventType, page, size);
         log.debug("controller=activity_events_read outcome=success userId={} page={} size={} totalCount={}",
                 currentUser.id(), response.page(), response.size(), response.totalCount());
         return ResponseEntity.ok(response);
@@ -55,8 +54,8 @@ public class ActivityEventController {
     public ResponseEntity<?> getWeightChangeSummary(
             @RequestParam(required = false) String exerciseName,
             @AuthenticationPrincipal AuthenticatedUser currentUser) {
-        Map<String, WeightChangeSummaryEntry> summary =
-                eventService.getWeightChangeSummary(currentUser.id(), exerciseName);
+        Map<String, WeightChangeSummaryEntry> summary = eventService.getWeightChangeSummary(currentUser.id(),
+                exerciseName);
         log.debug("controller=weight_change_summary outcome=success userId={} exerciseName={} entries={}",
                 currentUser.id(), exerciseName, summary.size());
         return ResponseEntity.ok(summary);

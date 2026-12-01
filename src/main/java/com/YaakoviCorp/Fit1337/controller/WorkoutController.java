@@ -3,7 +3,6 @@ package com.YaakoviCorp.Fit1337.controller;
 import com.YaakoviCorp.Fit1337.model.Workout;
 import com.YaakoviCorp.Fit1337.security.model.AuthenticatedUser;
 import com.YaakoviCorp.Fit1337.service.WorkoutService;
-import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;

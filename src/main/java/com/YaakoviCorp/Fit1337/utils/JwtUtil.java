@@ -28,14 +28,16 @@ public class JwtUtil {
         return Keys.hmacShaKeyFor(keyBytes);
     }
 
+    @SuppressWarnings("null")
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
     public Integer extractUserId(String token) {
-        return extractClaim(token, claims ->claims.get("userId", Integer.class));
+        return extractClaim(token, claims -> claims.get("userId", Integer.class));
     }
 
+    @SuppressWarnings("null")
     public Date extractExpiration(String token) {
         return extractClaim(token, Claims::getExpiration);
     }

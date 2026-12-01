@@ -20,8 +20,7 @@ public class ApiExceptionHandler {
     public ResponseEntity<?> handleAlreadyExists(AlreadyExistsException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
                 "error", "Conflict",
-                "message", ex.getMessage() != null ? ex.getMessage() : "Resource already exists"
-        ));
+                "message", ex.getMessage() != null ? ex.getMessage() : "Resource already exists"));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -31,37 +30,34 @@ public class ApiExceptionHandler {
 
         return ResponseEntity.status(resolvedStatus).body(Map.of(
                 "error", resolvedStatus.getReasonPhrase(),
-                "message", ex.getReason() != null ? ex.getReason() : resolvedStatus.getReasonPhrase()
-        ));
+                "message", ex.getReason() != null ? ex.getReason() : resolvedStatus.getReasonPhrase()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
+    @SuppressWarnings("null")
     public ResponseEntity<?> handleBodyValidation(MethodArgumentNotValidException ex) {
         Map<String, String> fieldErrors = ex.getBindingResult().getFieldErrors().stream()
                 .collect(Collectors.toMap(
                         FieldError::getField,
                         err -> err.getDefaultMessage() != null ? err.getDefaultMessage() : "Invalid value",
-                        (first, second) -> first
-                ));
+                        (first, second) -> first));
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                 "error", "Validation failed",
-                "fields", fieldErrors
-        ));
+                "fields", fieldErrors));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
+    @SuppressWarnings("null")
     public ResponseEntity<?> handleParamValidation(ConstraintViolationException ex) {
         Map<String, String> violations = ex.getConstraintViolations().stream()
                 .collect(Collectors.toMap(
                         v -> v.getPropertyPath().toString(),
                         ConstraintViolation::getMessage,
-                        (first, second) -> first
-                ));
+                        (first, second) -> first));
 
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(
                 "error", "Invalid parameter",
-                "fields", violations
-        ));
+                "fields", violations));
     }
 }

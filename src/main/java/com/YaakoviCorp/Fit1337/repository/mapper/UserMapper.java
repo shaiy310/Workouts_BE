@@ -1,8 +1,9 @@
 package com.YaakoviCorp.Fit1337.repository.mapper;
 
 import com.YaakoviCorp.Fit1337.model.FitUser;
-import jakarta.annotation.Nonnull;
+
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.lang.NonNull;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -10,7 +11,7 @@ import java.util.UUID;
 
 public class UserMapper implements RowMapper<FitUser> {
     @Override
-    public FitUser mapRow(@Nonnull ResultSet rs, int rowNum) throws SQLException {
+    public FitUser mapRow(@NonNull ResultSet rs, int rowNum) throws SQLException {
         return new FitUser(
                 rs.getObject("id", UUID.class),
                 rs.getString("username"),
@@ -20,7 +21,6 @@ public class UserMapper implements RowMapper<FitUser> {
                 rs.getString("permissions"),
                 rs.getString("first_name"),
                 rs.getString("last_name"),
-                rs.getString("email")
-        );
+                rs.getString("email"));
     }
 }

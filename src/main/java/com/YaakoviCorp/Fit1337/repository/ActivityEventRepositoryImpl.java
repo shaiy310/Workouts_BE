@@ -28,12 +28,15 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
     private static final RowMapper<ActivityEvent> EVENT_ROW_MAPPER = ActivityEventRepositoryImpl::mapRow;
 
     @Override
+    @SuppressWarnings("null")
     public List<ActivityEvent> findAllByUserId(UUID userId, LocalDate start, LocalDate end) {
-        StringBuilder sql = new StringBuilder("""
-            SELECT id, event_type, event_date, exercise_name, prev_weight, new_weight, workout_name, workout_description
-            FROM %s
-            WHERE user_id = :userId
-            """.formatted(EVENT_TABLE_NAME));
+        StringBuilder sql = new StringBuilder(
+                """
+                        SELECT id, event_type, event_date, exercise_name, prev_weight, new_weight, workout_name, workout_description
+                        FROM %s
+                        WHERE user_id = :userId
+                        """
+                        .formatted(EVENT_TABLE_NAME));
 
         MapSqlParameterSource params = new MapSqlParameterSource("userId", userId);
 
@@ -55,26 +58,30 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public Optional<WorkoutEvent> findWorkoutEventByUserAndDate(UUID userId, LocalDate date) {
         String sql = """
                 SELECT id, event_type, event_date, exercise_name, prev_weight, new_weight, workout_name, workout_description
                 FROM %s
                 WHERE user_id = :userId AND event_type = 'workout' AND event_date = :date
-                """.formatted(EVENT_TABLE_NAME);
+                """
+                .formatted(EVENT_TABLE_NAME);
 
         List<ActivityEvent> rows = jdbc.query(
                 sql,
                 new MapSqlParameterSource().addValue("userId", userId).addValue("date", date),
-                EVENT_ROW_MAPPER
-        );
-        Optional<WorkoutEvent> event = rows.stream().filter(WorkoutEvent.class::isInstance).map(WorkoutEvent.class::cast).findFirst();
+                EVENT_ROW_MAPPER);
+        Optional<WorkoutEvent> event = rows.stream().filter(WorkoutEvent.class::isInstance)
+                .map(WorkoutEvent.class::cast).findFirst();
         log.debug("repository=workout_event_read outcome={} userId={} eventDate={}",
                 event.isPresent() ? "success" : "not_found", userId, date);
         return event;
     }
 
     @Override
-    public Optional<WeightChangeEvent> findWeightEventByUserExerciseAndDate(UUID userId, String exerciseName, LocalDate date) {
+    @SuppressWarnings("null")
+    public Optional<WeightChangeEvent> findWeightEventByUserExerciseAndDate(UUID userId, String exerciseName,
+            LocalDate date) {
         String sql = """
                 SELECT id, event_type, event_date, exercise_name, prev_weight, new_weight, workout_name, workout_description
                 FROM %s
@@ -82,7 +89,8 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
                   AND event_type = 'weight'
                   AND LOWER(exercise_name) = LOWER(:exerciseName)
                   AND event_date = :date
-                """.formatted(EVENT_TABLE_NAME);
+                """
+                .formatted(EVENT_TABLE_NAME);
 
         List<ActivityEvent> rows = jdbc.query(
                 sql,
@@ -90,15 +98,16 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
                         .addValue("userId", userId)
                         .addValue("exerciseName", exerciseName)
                         .addValue("date", date),
-                EVENT_ROW_MAPPER
-        );
-        Optional<WeightChangeEvent> event = rows.stream().filter(WeightChangeEvent.class::isInstance).map(WeightChangeEvent.class::cast).findFirst();
+                EVENT_ROW_MAPPER);
+        Optional<WeightChangeEvent> event = rows.stream().filter(WeightChangeEvent.class::isInstance)
+                .map(WeightChangeEvent.class::cast).findFirst();
         log.debug("repository=weight_event_read outcome={} userId={} exerciseName={} eventDate={}",
                 event.isPresent() ? "success" : "not_found", userId, exerciseName, date);
         return event;
     }
 
     @Override
+    @SuppressWarnings("null")
     public WorkoutEvent saveWorkoutEvent(UUID userId, WorkoutEvent event) {
         UUID id = event.id() != null ? event.id() : UUID.randomUUID();
         String sql = """
@@ -119,6 +128,7 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public WorkoutEvent updateWorkoutEvent(UUID userId, WorkoutEvent event) {
         String sql = """
                 UPDATE %s
@@ -138,6 +148,7 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public WeightChangeEvent saveWeightEvent(UUID userId, WeightChangeEvent event) {
         UUID id = event.id() != null ? event.id() : UUID.randomUUID();
         String sql = """
@@ -153,12 +164,14 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
                 .addValue("prevWeight", event.prevWeight())
                 .addValue("newWeight", event.newWeight()));
 
-        WeightChangeEvent saved = new WeightChangeEvent(id, event.date(), event.exerciseName(), event.prevWeight(), event.newWeight());
+        WeightChangeEvent saved = new WeightChangeEvent(id, event.date(), event.exerciseName(), event.prevWeight(),
+                event.newWeight());
         log.debug("repository=weight_event_save outcome=success eventId={} userId={}", id, userId);
         return saved;
     }
 
     @Override
+    @SuppressWarnings("null")
     public WeightChangeEvent updateWeightEvent(UUID userId, WeightChangeEvent event) {
         String sql = """
                 UPDATE %s
@@ -178,6 +191,7 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public void deleteByIdAndUserId(UUID id, UUID userId) {
         String sql = "DELETE FROM %s WHERE id = :id AND user_id = :userId".formatted(EVENT_TABLE_NAME);
         jdbc.update(sql, new MapSqlParameterSource().addValue("id", id).addValue("userId", userId));
@@ -185,6 +199,7 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public PagedActivityEventsResponse findPagedByUserId(
             UUID userId,
             LocalDate start,
@@ -192,8 +207,7 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
             String exerciseName,
             String eventType,
             int page,
-            int size
-    ) {
+            int size) {
         StringBuilder whereClause = new StringBuilder(" WHERE user_id = :userId");
         MapSqlParameterSource params = new MapSqlParameterSource("userId", userId);
 
@@ -223,31 +237,34 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
         params.addValue("offset", offset);
 
         String dataSql = """
-            SELECT id, event_type, event_date, exercise_name, prev_weight, new_weight, workout_name, workout_description
-            FROM %s
-            %s
-            ORDER BY event_date DESC, id DESC
-            LIMIT :limit OFFSET :offset
-            """.formatted(EVENT_TABLE_NAME, whereClause);
+                SELECT id, event_type, event_date, exercise_name, prev_weight, new_weight, workout_name, workout_description
+                FROM %s
+                %s
+                ORDER BY event_date DESC, id DESC
+                LIMIT :limit OFFSET :offset
+                """
+                .formatted(EVENT_TABLE_NAME, whereClause);
 
         List<ActivityEvent> items = jdbc.query(dataSql, params, EVENT_ROW_MAPPER);
-        log.debug("repository=activity_events_paged outcome=success userId={} page={} size={} totalCount={} returned={}",
+        log.debug(
+                "repository=activity_events_paged outcome=success userId={} page={} size={} totalCount={} returned={}",
                 userId, page, size, totalCount, items.size());
 
         return new PagedActivityEventsResponse(items, totalCount, page, size);
     }
 
     @Override
+    @SuppressWarnings("null")
     public Map<String, WeightChangeSummaryEntry> getWeightChangeSummary(UUID userId, String exerciseName) {
         StringBuilder sql = new StringBuilder("""
-            SELECT exercise_name,
-                   COUNT(*) AS weight_change_count,
-                   MAX(event_date) AS latest_event_at
-            FROM %s
-            WHERE user_id = :userId
-              AND event_type = 'weight'
-              AND exercise_name IS NOT NULL
-            """.formatted(EVENT_TABLE_NAME));
+                SELECT exercise_name,
+                       COUNT(*) AS weight_change_count,
+                       MAX(event_date) AS latest_event_at
+                FROM %s
+                WHERE user_id = :userId
+                  AND event_type = 'weight'
+                  AND exercise_name IS NOT NULL
+                """.formatted(EVENT_TABLE_NAME));
 
         MapSqlParameterSource params = new MapSqlParameterSource("userId", userId);
 
@@ -282,14 +299,12 @@ public class ActivityEventRepositoryImpl implements ActivityEventRepository {
                     date,
                     rs.getString("exercise_name"),
                     rs.getDouble("prev_weight"),
-                    rs.getDouble("new_weight")
-            );
+                    rs.getDouble("new_weight"));
             case "workout" -> new WorkoutEvent(
                     id,
                     date,
                     rs.getString("workout_name"),
-                    rs.getString("workout_description")
-            );
+                    rs.getString("workout_description"));
             default -> throw new IllegalStateException("Unknown event_type: " + type);
         };
     }

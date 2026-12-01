@@ -21,15 +21,17 @@ public class FitUserRepositoryImpl implements FitUserRepository {
     private JdbcTemplate jdbcTemplate;
 
     @Override
+    @SuppressWarnings("null")
     public FitUser createUser(FitUser fitUser) {
-        String sql = String.format("INSERT INTO %s (username, password, active, roles, permissions) VALUES (?, ?, ?, ?, ?)", USERS_TABLE_NAME);
+        String sql = String.format(
+                "INSERT INTO %s (username, password, active, roles, permissions) VALUES (?, ?, ?, ?, ?)",
+                USERS_TABLE_NAME);
         jdbcTemplate.update(sql,
                 fitUser.getUsername(),
                 fitUser.getPassword(),
                 fitUser.getActive(),
                 fitUser.getRoles(),
-                fitUser.getPermissions()
-        );
+                fitUser.getPermissions());
 
         FitUser created = getUser(fitUser.getUsername());
         log.debug("repository=user_create outcome=success username={}", created.getUsername());
@@ -37,6 +39,7 @@ public class FitUserRepositoryImpl implements FitUserRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public FitUser getUser(String username) {
         String sql = String.format("SELECT * FROM %s WHERE username=?", USERS_TABLE_NAME);
         try {
@@ -50,6 +53,7 @@ public class FitUserRepositoryImpl implements FitUserRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public FitUser getUser(UUID id) {
         String sql = String.format("SELECT * FROM %s WHERE id=?", USERS_TABLE_NAME);
         try {
@@ -63,6 +67,7 @@ public class FitUserRepositoryImpl implements FitUserRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public FitUser updateUser(String username, String password) {
         String sql = String.format("UPDATE %s SET password=? WHERE username=?", USERS_TABLE_NAME);
         jdbcTemplate.update(sql, password, username);
@@ -73,6 +78,7 @@ public class FitUserRepositoryImpl implements FitUserRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public void deleteUser(String username) {
         String sql = String.format("DELETE FROM %s WHERE username = ?", USERS_TABLE_NAME);
         jdbcTemplate.update(sql, username);
@@ -80,14 +86,15 @@ public class FitUserRepositoryImpl implements FitUserRepository {
     }
 
     @Override
+    @SuppressWarnings("null")
     public void updateProfile(String username, UpdateFitUserProfileRequest fitUserRequest) {
-        String sql = String.format("UPDATE %s SET first_name=?, last_name=?, email=? WHERE username=?", USERS_TABLE_NAME);
+        String sql = String.format("UPDATE %s SET first_name=?, last_name=?, email=? WHERE username=?",
+                USERS_TABLE_NAME);
         jdbcTemplate.update(sql,
                 fitUserRequest.getFirstName(),
                 fitUserRequest.getLastName(),
                 fitUserRequest.getEmail(),
-                username
-                );
+                username);
         log.debug("repository=user_profile_update outcome=success username={}", username);
     }
 }

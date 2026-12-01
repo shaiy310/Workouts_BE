@@ -32,19 +32,20 @@ public class SecurityConfigure {
     }
 
     @Bean
+    @SuppressWarnings("null")
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
                 .cors(Customizer.withDefaults())
                 .csrf(AbstractHttpConfigurer::disable)
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable))
                 .authorizeHttpRequests(auth -> auth
-                                .requestMatchers("/api/public/exercises/**").permitAll()
-                                .requestMatchers("/api/public/user/create").permitAll()
-                                .requestMatchers("/api/public/authenticate").permitAll()
-                                .requestMatchers("/api/public/user/profile").authenticated()
-                                .requestMatchers("/api/workouts/**").authenticated()
-                                .anyRequest().authenticated()
-                ).sessionManagement(sessionManagement -> sessionManagement
+                        .requestMatchers("/api/public/exercises/**").permitAll()
+                        .requestMatchers("/api/public/user/create").permitAll()
+                        .requestMatchers("/api/public/authenticate").permitAll()
+                        .requestMatchers("/api/public/user/profile").authenticated()
+                        .requestMatchers("/api/workouts/**").authenticated()
+                        .anyRequest().authenticated())
+                .sessionManagement(sessionManagement -> sessionManagement
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         http.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
@@ -56,10 +57,9 @@ public class SecurityConfigure {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(
-            "http://localhost:3000",
-            "https://workouts-fe.shaiy310.workers.dev",
-            "https://fit1337.shaiy310.workers.dev"
-        ));
+                "http://localhost:3000",
+                "https://workouts-fe.shaiy310.workers.dev",
+                "https://fit1337.shaiy310.workers.dev"));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
         config.setAllowCredentials(true);
@@ -74,4 +74,3 @@ public class SecurityConfigure {
         return config.getAuthenticationManager();
     }
 }
-

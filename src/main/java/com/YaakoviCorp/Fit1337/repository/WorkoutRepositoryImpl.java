@@ -17,7 +17,7 @@ import java.time.OffsetDateTime;
 import java.util.*;
 
 @Repository
-public class WorkoutRepositoryImpl implements WorkoutRepository{
+public class WorkoutRepositoryImpl implements WorkoutRepository {
     private static final Logger log = LoggerFactory.getLogger(WorkoutRepositoryImpl.class);
     static final String WORKOUT_TABLE_NAME = "workouts";
     static final String WORKOUT_SET_TABLE_NAME = "workout_sets";
@@ -53,13 +53,14 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
 
     @Override
     @Transactional
+    @SuppressWarnings("null")
     public Workout createWorkout(Workout workout) {
         UUID workoutId = UUID.randomUUID();
 
         String sql = """
-            INSERT INTO %s (id, name, duration, description, notes, owner_id)
-            VALUES (:id, :name, :duration, :description, :notes, :ownerId)
-            """.formatted(WORKOUT_TABLE_NAME);
+                INSERT INTO %s (id, name, duration, description, notes, owner_id)
+                VALUES (:id, :name, :duration, :description, :notes, :ownerId)
+                """.formatted(WORKOUT_TABLE_NAME);
 
         jdbc.update(
                 sql,
@@ -69,8 +70,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                         .addValue("duration", workout.duration())
                         .addValue("description", trimOrNull(workout.description()))
                         .addValue("notes", trimOrNull(workout.notes()))
-                        .addValue("ownerId", workout.ownerId())
-        );
+                        .addValue("ownerId", workout.ownerId()));
 
         insertSetsAndExercises(workoutId, workout.sets());
         Workout created = findByIdAndOwnerId(workoutId, workout.ownerId()).orElseThrow();
@@ -80,6 +80,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
 
     @Override
     @Transactional
+    @SuppressWarnings("null")
     public Optional<Workout> updateWorkout(Workout workout) {
         if (workout.id() == null) {
             throw new IllegalArgumentException("Workout ID must not be null when updating");
@@ -103,18 +104,17 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                         .addValue("name", workout.name().trim())
                         .addValue("duration", workout.duration())
                         .addValue("description", trimOrNull(workout.description()))
-                        .addValue("notes", trimOrNull(workout.notes()))
-        );
+                        .addValue("notes", trimOrNull(workout.notes())));
         if (updatedRows == 0) {
-            log.debug("repository=workout_update outcome=not_found workoutId={} userId={}", workout.id(), workout.ownerId());
+            log.debug("repository=workout_update outcome=not_found workoutId={} userId={}", workout.id(),
+                    workout.ownerId());
             return Optional.empty();
         }
 
         // Cascades to workout_set_exercises via ON DELETE CASCADE
         jdbc.update(
                 "DELETE FROM %s WHERE workout_id = :workoutId".formatted(WORKOUT_SET_TABLE_NAME),
-                new MapSqlParameterSource("workoutId", workout.id())
-        );
+                new MapSqlParameterSource("workoutId", workout.id()));
 
         insertSetsAndExercises(workout.id(), workout.sets());
         Optional<Workout> updated = findByIdAndOwnerId(workout.id(), workout.ownerId());
@@ -123,6 +123,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
     }
 
     @Override
+    @SuppressWarnings("null")
     public Optional<Workout> findByIdAndOwnerId(UUID id, UUID ownerId) {
         String sql = BASE_SELECT + """
                 WHERE w.id = :id AND w.owner_id = :ownerId
@@ -134,24 +135,24 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                 new MapSqlParameterSource()
                         .addValue("id", id)
                         .addValue("ownerId", ownerId),
-                WORKOUT_LIST_EXTRACTOR
-        );
+                WORKOUT_LIST_EXTRACTOR);
 
-        Optional<Workout> workout = (results == null || results.isEmpty()) ? Optional.empty() : Optional.of(results.getFirst());
+        Optional<Workout> workout = (results == null || results.isEmpty()) ? Optional.empty()
+                : Optional.of(results.getFirst());
         log.debug("repository=workout_read outcome={} workoutId={} userId={}",
                 workout.isPresent() ? "success" : "not_found", id, ownerId);
         return workout;
     }
 
     @Override
+    @SuppressWarnings("null")
     public boolean deleteByIdAndOwnerId(UUID id, UUID ownerId) {
         String sql = "DELETE FROM %s WHERE id = :id AND owner_id = :ownerId".formatted(WORKOUT_TABLE_NAME);
         int deleted = jdbc.update(
                 sql,
                 new MapSqlParameterSource()
                         .addValue("id", id)
-                        .addValue("ownerId", ownerId)
-        );
+                        .addValue("ownerId", ownerId));
         boolean wasDeleted = deleted > 0;
         log.debug("repository=workout_delete outcome={} workoutId={} userId={}",
                 wasDeleted ? "success" : "not_found", id, ownerId);
@@ -159,6 +160,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
     }
 
     @Override
+    @SuppressWarnings("null")
     public List<Workout> searchWorkouts(UUID ownerId, String name, String description, Integer maxDuration) {
         StringBuilder sql = new StringBuilder(BASE_SELECT).append(" WHERE w.owner_id = :ownerId");
         MapSqlParameterSource params = new MapSqlParameterSource("ownerId", ownerId);
@@ -188,20 +190,21 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
 
     // --- Helper Methods ---
 
+    @SuppressWarnings("null")
     private void insertSetsAndExercises(UUID workoutId, List<WorkoutSet> sets) {
         if (sets == null || sets.isEmpty()) {
             return;
         }
 
         String insertSetSql = """
-            INSERT INTO %s (id, workout_id, set_order, set_number, rest)
-            VALUES (:id, :workoutId, :setOrder, :setNumber, :rest)
-            """.formatted(WORKOUT_SET_TABLE_NAME);
+                INSERT INTO %s (id, workout_id, set_order, set_number, rest)
+                VALUES (:id, :workoutId, :setOrder, :setNumber, :rest)
+                """.formatted(WORKOUT_SET_TABLE_NAME);
 
         String insertExerciseSql = """
-            INSERT INTO %s (id, workout_set_id, exercise_order, exercise_name, reps)
-            VALUES (:id, :workoutSetId, :exerciseOrder, :exerciseName, :reps)
-            """.formatted(SET_EXERCISE_TABLE_NAME);
+                INSERT INTO %s (id, workout_set_id, exercise_order, exercise_name, reps)
+                VALUES (:id, :workoutSetId, :exerciseOrder, :exerciseName, :reps)
+                """.formatted(SET_EXERCISE_TABLE_NAME);
 
         List<MapSqlParameterSource> setBatch = new ArrayList<>(sets.size());
         List<MapSqlParameterSource> exerciseBatch = new ArrayList<>();
@@ -217,11 +220,11 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                     .addValue("workoutId", workoutId)
                     .addValue("setOrder", setOrder)
                     .addValue("setNumber", setNumber)
-                    .addValue("rest", set.rest())
-            );
+                    .addValue("rest", set.rest()));
 
             List<ExerciseSet> exercises = set.exercises();
-            if (exercises == null || exercises.isEmpty()) continue;
+            if (exercises == null || exercises.isEmpty())
+                continue;
 
             for (int exIndex = 0; exIndex < exercises.size(); exIndex++) {
                 ExerciseSet ex = exercises.get(exIndex);
@@ -230,8 +233,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                         .addValue("workoutSetId", setId)
                         .addValue("exerciseOrder", exIndex + 1)
                         .addValue("exerciseName", ex.name())
-                        .addValue("reps", ex.reps())
-                );
+                        .addValue("reps", ex.reps()));
             }
         }
 
@@ -244,6 +246,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
 
     // --- ResultSetExtractor to assemble nested immutable records ---
 
+    @SuppressWarnings("null")
     private static List<Workout> extractWorkouts(ResultSet rs) throws SQLException {
         Map<UUID, WorkoutBuilder> workoutsById = new LinkedHashMap<>();
 
@@ -259,8 +262,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                             rs.getString("w_notes"),
                             rs.getObject("w_duration", Integer.class),
                             rs.getObject("w_created_at", OffsetDateTime.class),
-                            rs.getObject("w_updated_at", OffsetDateTime.class)
-                    );
+                            rs.getObject("w_updated_at", OffsetDateTime.class));
                 } catch (SQLException exc) {
                     throw new RuntimeException(exc);
                 }
@@ -272,8 +274,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                     try {
                         return new WorkoutSetBuilder(
                                 rs.getInt("ws_set_number"),
-                                rs.getInt("ws_rest")
-                        );
+                                rs.getInt("ws_rest"));
                     } catch (SQLException e) {
                         throw new RuntimeException(e);
                     }
@@ -284,8 +285,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
                     try {
                         sb.exercises.add(new ExerciseSet(
                                 rs.getString("wse_exercise_name"),
-                                rs.getInt("wse_reps")
-                        ));
+                                rs.getInt("wse_reps")));
                     } catch (SQLException exc) {
                         throw new RuntimeException(exc);
                     }
@@ -310,7 +310,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
         final Map<UUID, WorkoutSetBuilder> sets = new LinkedHashMap<>();
 
         WorkoutBuilder(UUID id, UUID ownerId, String name, String description, String notes,
-                       Integer duration, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
+                Integer duration, OffsetDateTime createdAt, OffsetDateTime updatedAt) {
             this.id = id;
             this.ownerId = ownerId;
             this.name = name;
@@ -322,6 +322,7 @@ public class WorkoutRepositoryImpl implements WorkoutRepository{
         }
 
         Workout build() {
+            @SuppressWarnings("null")
             List<WorkoutSet> builtSets = sets.values().stream()
                     .map(WorkoutSetBuilder::build)
                     .toList();
