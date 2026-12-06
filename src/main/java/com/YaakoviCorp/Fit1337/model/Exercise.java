@@ -12,11 +12,11 @@ public class Exercise {
     @JsonProperty("muscle_group")
     MuscleGroup muscleGroup;
 
-    @JsonProperty("equipment")
     Equipment equipment;
 
     double weight;
 
+    @JsonProperty("image_path")
     String imagePath;
 
     public Exercise(UUID id, String name, MuscleGroup muscleGroup, Equipment equipment, double weight,

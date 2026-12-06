@@ -36,7 +36,7 @@ public class ExerciseRepositoryImpl implements ExerciseRepository {
     @SuppressWarnings("null")
     public Exercise createExercise(Exercise exercise) throws JsonProcessingException {
         String sql = """
-                INSERT INTO %s (name, muscle_group, equipment, weight, imagePath) VALUES
+                INSERT INTO %s (name, muscle_group, equipment, weight, image_path) VALUES
                 (:name, :muscleGroup, :equipment, :weight, :imagePath)
                 """.formatted(EXERCISE_TABLE_NAME);
 
@@ -57,7 +57,7 @@ public class ExerciseRepositoryImpl implements ExerciseRepository {
     @SuppressWarnings("null")
     public Exercise updateExercise(Exercise exercise) throws JsonProcessingException {
         String sql = """
-                UPDATE %s SET muscle_group=:muscleGroup, equipment=:equipment, weight=:weight, imagePath=:imagePath
+                UPDATE %s SET muscle_group=:muscleGroup, equipment=:equipment, weight=:weight, image_path=:imagePath
                 WHERE name=:name
                 """
                 .formatted(EXERCISE_TABLE_NAME);

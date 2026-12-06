@@ -19,6 +19,6 @@ public class ExerciseMapper implements RowMapper<Exercise> {
                 MuscleGroup.valueOf(rs.getString("muscle_group")),
                 Equipment.valueOf(rs.getString("equipment")),
                 rs.getDouble("weight"),
-                rs.getString("imagePath"));
+                rs.getString("image_path"));
     }
 }
