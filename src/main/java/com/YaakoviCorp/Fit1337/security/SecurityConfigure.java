@@ -3,6 +3,7 @@ package com.YaakoviCorp.Fit1337.security;
 import com.YaakoviCorp.Fit1337.security.filter.JwtRequestFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -40,7 +41,8 @@ public class SecurityConfigure {
                 .headers(headers -> headers.frameOptions(HeadersConfigurer.FrameOptionsConfig::disable))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/public/exercises/**").permitAll()
-                        .requestMatchers("/api/public/user/create").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/user").permitAll()
+                        .requestMatchers("/api/public/user").authenticated()
                         .requestMatchers("/api/public/authenticate").permitAll()
                         .requestMatchers("/api/public/user/profile").authenticated()
                         .requestMatchers("/api/workouts/**").authenticated()
